@@ -795,6 +795,29 @@ reactions:
 		}
 	})
 
+	t.Run("indexes a gdpr-relevant-data document under Extensions and flags a missing aggregate", func(t *testing.T) {
+		dir := t.TempDir()
+		parents := writeParents(t, dir)
+		gdprPath := filepath.Join(dir, "gdpr.esdm.yaml")
+		writeFile(t, gdprPath, `apiVersion: schema.esdm.io/gdpr/v1
+kind: gdpr-relevant-data
+name: order-placed-gdpr
+scope:
+  domain: commerce
+  boundedContext: ordering
+  aggregate: phantom-aggregate
+event: order-placed
+fields:
+  - customerEmail
+erasedBy:
+  - erased
+`)
+		m, diagnostics := resolver.Resolve(parseAll(t, parents, gdprPath))
+
+		assert.Contains(t, m.Extensions.Gdpr.RelevantData, "commerce/ordering/phantom-aggregate/order-placed-gdpr")
+		assertHasUnresolved(t, diagnostics, "phantom-aggregate")
+	})
+
 	t.Run("indexes a domain-storytelling document under Extensions and flags a missing domain", func(t *testing.T) {
 		dir := t.TempDir()
 		parents := writeParents(t, dir)

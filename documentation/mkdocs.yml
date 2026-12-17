@@ -146,6 +146,12 @@ nav:
               - Overview: extensions/domain-storytelling/reference/overview.md
               - domain-story: extensions/domain-storytelling/reference/domain-story.md
               - Linter Rules: extensions/domain-storytelling/reference/linter-rules.md
+      - GDPR:
+          - Introduction: extensions/gdpr/introduction.md
+          - Reference:
+              - Overview: extensions/gdpr/reference/overview.md
+              - gdpr-relevant-data: extensions/gdpr/reference/gdpr-relevant-data.md
+              - Linter Rules: extensions/gdpr/reference/linter-rules.md
       - Given-When-Then:
           - Introduction: extensions/given-when-then/introduction.md
           - Concepts:

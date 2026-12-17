@@ -138,6 +138,7 @@ func resolveReferences(m *model.Model) []diag.Diagnostic {
 	}
 
 	out = append(out, checkScopes(m, m.Extensions.DomainStorytelling.Stories)...)
+	out = append(out, checkScopes(m, m.Extensions.Gdpr.RelevantData)...)
 
 	return out
 }

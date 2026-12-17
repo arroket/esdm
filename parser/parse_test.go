@@ -309,6 +309,56 @@ scenarios:
 		assert.Empty(t, diagnostics, "expected no diagnostics, got %+v", diagnostics)
 	})
 
+	t.Run("accepts a valid gdpr-relevant-data document without retention", func(t *testing.T) {
+		path := writeTempFile(t, `apiVersion: schema.esdm.io/gdpr/v1
+kind: gdpr-relevant-data
+name: registered-gdpr-relevant-data
+scope:
+  domain: accounts
+  boundedContext: identity
+  aggregate: user
+event: registered
+fields:
+  - email
+  - name
+erasedBy:
+  - erased
+`)
+
+		parsed, diagnostics, err := parser.Parse(path)
+		require.NoError(t, err)
+		require.NotNil(t, parsed)
+		assert.Empty(t, diagnostics, "expected no diagnostics, got %+v", diagnostics)
+	})
+
+	t.Run("accepts a valid gdpr-relevant-data document with retention and restrictedBy", func(t *testing.T) {
+		path := writeTempFile(t, validGdprRelevantData)
+
+		parsed, diagnostics, err := parser.Parse(path)
+		require.NoError(t, err)
+		require.NotNil(t, parsed)
+		assert.Empty(t, diagnostics, "expected no diagnostics, got %+v", diagnostics)
+	})
+
+	t.Run("rejects a gdpr-relevant-data document without erasedBy", func(t *testing.T) {
+		path := writeTempFile(t, `apiVersion: schema.esdm.io/gdpr/v1
+kind: gdpr-relevant-data
+name: registered-gdpr-relevant-data
+scope:
+  domain: accounts
+  boundedContext: identity
+  aggregate: user
+event: registered
+fields:
+  - email
+`)
+
+		_, diagnostics, err := parser.Parse(path)
+		require.NoError(t, err)
+		assert.True(t, hasRuleID(diagnostics, "esdm/structure/missing-required-field"),
+			"expected missing-required-field for erasedBy, got %+v", diagnostics)
+	})
+
 	t.Run("emits unknown-api-version when a document's apiVersion is not compiled in", func(t *testing.T) {
 		path := writeTempFile(t, `apiVersion: example.com/schema/imaginary/v1
 kind: event
@@ -721,7 +771,30 @@ var sweepDocuments = map[string]string{
 	"context-mapping":              customerSupplierWithTerms,
 	"dynamic-consistency-boundary": validDynamicConsistencyBoundary,
 	"feature":                      validAggregateFeature,
+	"gdpr-relevant-data":           validGdprRelevantData,
 }
+
+const validGdprRelevantData = `apiVersion: schema.esdm.io/gdpr/v1
+kind: gdpr-relevant-data
+name: issued-gdpr-relevant-data
+scope:
+  domain: billing
+  boundedContext: invoicing
+  aggregate: invoice
+event: issued
+fields:
+  - recipientName
+  - billingAddress
+erasedBy:
+  - erased
+retention:
+  rule: Kept for 7 years from end of fiscal year under statutory tax law.
+  duration:
+    value: 7
+    unit: years
+  restrictedBy:
+    - archived-for-retention
+`
 
 const validDynamicConsistencyBoundary = `apiVersion: schema.esdm.io/core/v1
 kind: dynamic-consistency-boundary

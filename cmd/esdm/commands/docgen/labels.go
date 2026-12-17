@@ -31,6 +31,7 @@ var labels = map[string]label{
 	"external-system":              {"External System", "External Systems"},
 	"domain-story":                 {"Domain Story", "Domain Stories"},
 	"feature":                      {"Feature", "Features"},
+	"gdpr-relevant-data":           {"GDPR Relevant Data", "GDPR Relevant Data"},
 }
 
 func singular(kind string) string {

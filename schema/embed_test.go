@@ -38,6 +38,8 @@ func TestExtensions(t *testing.T) {
 		}
 
 		assert.Contains(t, names, "domain-storytelling")
+		assert.Contains(t, names, "gdpr")
+		assert.Contains(t, names, "given-when-then")
 	})
 
 	t.Run("returns extensions in deterministic order", func(t *testing.T) {
@@ -67,6 +69,8 @@ func TestFiles(t *testing.T) {
 
 		assert.Contains(t, paths, "core/v1.yaml")
 		assert.Contains(t, paths, "domain-storytelling/v1.yaml")
+		assert.Contains(t, paths, "gdpr/v1.yaml")
+		assert.Contains(t, paths, "given-when-then/v1.yaml")
 	})
 
 	t.Run("returns files in deterministic, sorted order", func(t *testing.T) {
@@ -118,5 +122,7 @@ func TestAPIVersions(t *testing.T) {
 
 		assert.Contains(t, versions, "schema.esdm.io/core/v1")
 		assert.Contains(t, versions, "schema.esdm.io/domain-storytelling/v1")
+		assert.Contains(t, versions, "schema.esdm.io/gdpr/v1")
+		assert.Contains(t, versions, "schema.esdm.io/given-when-then/v1")
 	})
 }

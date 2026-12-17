@@ -15,7 +15,7 @@ import (
 // rules build on that. The remaining categories are listed for
 // completeness so that a rule in one of them gets a section
 // instead of being dropped.
-var categoryOrder = []string{"structure", "naming", "modeling", "linguistic", "system", "gwt"}
+var categoryOrder = []string{"structure", "naming", "modeling", "linguistic", "system", "gwt", "gdpr"}
 
 // categoryLabels maps a category to its section heading.
 var categoryLabels = map[string]string{
@@ -25,6 +25,7 @@ var categoryLabels = map[string]string{
 	"linguistic": "Linguistic",
 	"system":     "System",
 	"gwt":        "Given-When-Then",
+	"gdpr":       "GDPR",
 }
 
 // generateRules emits one Markdown snippet per rule source: the

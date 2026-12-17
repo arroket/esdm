@@ -62,6 +62,18 @@ func TestCatalogExtensions(t *testing.T) {
 		}
 	})
 
+	// The gdpr category exists only for rules over the gdpr
+	// extension, so category and extension must agree in both
+	// directions.
+	t.Run("assigns exactly the gdpr rules to the gdpr extension", func(t *testing.T) {
+		for _, rule := range rules.Catalog() {
+			meta := rule.Meta()
+			isGdprCategory := meta.Category() == "gdpr"
+			isGdprExtension := meta.Extension == "gdpr"
+			assert.Equalf(t, isGdprCategory, isGdprExtension, "rule %s: category %q does not match extension %q", meta.ID, meta.Category(), meta.Extension)
+		}
+	})
+
 	// The domain-storytelling rules share the structure and
 	// modeling categories with the core rules; their story-
 	// prefix is the only trace of their origin in the ID, so

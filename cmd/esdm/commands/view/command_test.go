@@ -868,6 +868,93 @@ data:
 		assert.NotRegexp(t, `event orphaned[^\n]*←`, out)
 	})
 
+	t.Run("renders gdpr-relevant-data under its aggregate and bounded context with details", func(t *testing.T) {
+		dir := t.TempDir()
+		writeMinimalModel(t, dir)
+		writeFile(t, dir, "gdpr.esdm.yaml", `apiVersion: schema.esdm.io/core/v1
+kind: event
+name: confirmed
+scope:
+  domain: shop
+  boundedContext: ordering
+  aggregate: order
+data:
+  type: object
+  properties:
+    customerEmail:
+      type: string
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: erased
+scope:
+  domain: shop
+  boundedContext: ordering
+  aggregate: order
+data:
+  type: object
+---
+apiVersion: schema.esdm.io/gdpr/v1
+kind: gdpr-relevant-data
+name: confirmed-gdpr
+scope:
+  domain: shop
+  boundedContext: ordering
+  aggregate: order
+event: confirmed
+fields:
+  - customerEmail
+erasedBy:
+  - erased
+retention:
+  rule: Kept for 7 years under statutory tax law.
+  duration:
+    value: 7
+    unit: years
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: session-started
+scope:
+  domain: shop
+  boundedContext: ordering
+data:
+  type: object
+  properties:
+    ipAddress:
+      type: string
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: session-purged
+scope:
+  domain: shop
+  boundedContext: ordering
+data:
+  type: object
+---
+apiVersion: schema.esdm.io/gdpr/v1
+kind: gdpr-relevant-data
+name: session-started-gdpr
+scope:
+  domain: shop
+  boundedContext: ordering
+event: session-started
+fields:
+  - ipAddress
+erasedBy:
+  - session-purged
+`)
+
+		out, err := runViewCommand(t, []string{"--directory", dir, "--color", "never", "--with-details"})
+		require.NoError(t, err)
+		assert.Contains(t, out, "gdpr-relevant-data confirmed-gdpr  → confirmed · 1 field")
+		assert.Contains(t, out, "fields: customerEmail")
+		assert.Contains(t, out, "erasedBy: erased")
+		assert.Contains(t, out, "retention: 7 years - Kept for 7 years under statutory tax law.")
+		assert.Contains(t, out, "gdpr-relevant-data session-started-gdpr  → session-started · 1 field")
+	})
+
 	t.Run("inline-marks nodes that are subject to a linter diagnostic", func(t *testing.T) {
 		dir := t.TempDir()
 		writeMinimalModel(t, dir)

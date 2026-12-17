@@ -6,9 +6,10 @@ Each extension is **self-contained**. It bundles its own concepts, its own refer
 
 ## Available Extensions
 
-ESDM ships two extensions today:
+ESDM ships three extensions today:
 
 - **[Domain Storytelling](/extensions/domain-storytelling/introduction.md)** captures discovery stories – Actors, Work Objects, and the activities that connect them – in the format defined by Stefan Hofer and Henning Schwentner.
+- **[GDPR](/extensions/gdpr/introduction.md)** marks which properties of an Event are relevant for GDPR, which Event(s) permanently erase them, and any retention rules or restriction Events that apply before erasure.
 - **[Given-When-Then](/extensions/given-when-then/introduction.md)** captures behavioral scenarios about a single consistency unit (Aggregate, Dynamic Consistency Boundary, Process Manager, or Read Model) in the canonical Given/When/Then format. Each Scenario lists preceding Events, a triggering Command, Event, timer, or Query, and the expected outcome.
 
 ## How an Extension Plugs In

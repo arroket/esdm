@@ -13,6 +13,7 @@ const (
 	coreAPIVersion               = "schema.esdm.io/core/v1"
 	domainStorytellingAPIVersion = "schema.esdm.io/domain-storytelling/v1"
 	givenWhenThenAPIVersion      = "schema.esdm.io/given-when-then/v1"
+	gdprAPIVersion               = "schema.esdm.io/gdpr/v1"
 )
 
 // Resolve collects all documents from the parsed files,
@@ -99,6 +100,8 @@ func Resolve(files []*parser.ParsedFile) (*model.Model, []diag.Diagnostic) {
 				dispatchDomainStorytelling(m, document, kind, key)
 			case givenWhenThenAPIVersion:
 				dispatchGivenWhenThen(m, document, kind, key)
+			case gdprAPIVersion:
+				dispatchGdpr(m, document, kind, key)
 			default:
 				// Unknown apiVersion - already flagged by
 				// the parser; skip indexing.
@@ -131,6 +134,8 @@ func compositeKey(apiVersion string, document model.DocumentViewBase, kind strin
 		return domain + "/" + name, true
 	case givenWhenThenAPIVersion:
 		return model.KeyForGivenWhenThenDocument(document, kind)
+	case gdprAPIVersion:
+		return model.KeyForGdprDocument(document, kind)
 	}
 	return "", false
 }
@@ -189,6 +194,16 @@ func dispatchDomainStorytelling(m *model.Model, document model.DocumentViewBase,
 	switch kind {
 	case "domain-story":
 		m.Extensions.DomainStorytelling.Stories[key] = model.DomainStoryView{DocumentViewBase: document}
+	}
+}
+
+// dispatchGdpr places a gdpr-apiVersion document into the
+// matching Extensions map. Unknown kinds are ignored for
+// the same reason as in dispatchCore.
+func dispatchGdpr(m *model.Model, document model.DocumentViewBase, kind, key string) {
+	switch kind {
+	case "gdpr-relevant-data":
+		m.Extensions.Gdpr.RelevantData[key] = model.GdprRelevantDataView{DocumentViewBase: document}
 	}
 }
 

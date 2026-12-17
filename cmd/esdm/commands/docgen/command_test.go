@@ -496,6 +496,63 @@ func TestDocumentationCommand(t *testing.T) {
 		require.Error(t, err)
 	})
 
+	t.Run("renders gdpr-relevant-data under its aggregate with fields, erasedBy, and retention", func(t *testing.T) {
+		out := filepath.Join(t.TempDir(), "docs")
+		modelWithGdpr := shopYAML + `---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: archived-for-retention
+scope:
+  domain: shop
+  boundedContext: ordering
+  aggregate: order
+data:
+  type: object
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: erased
+scope:
+  domain: shop
+  boundedContext: ordering
+  aggregate: order
+data:
+  type: object
+---
+apiVersion: schema.esdm.io/gdpr/v1
+kind: gdpr-relevant-data
+name: placed-gdpr
+scope:
+  domain: shop
+  boundedContext: ordering
+  aggregate: order
+event: placed
+fields:
+  - customerEmail
+erasedBy:
+  - erased
+retention:
+  rule: Kept for 7 years under statutory tax law.
+  duration:
+    value: 7
+    unit: years
+  restrictedBy:
+    - archived-for-retention
+`
+		_, err := runDocumentationCommand(t, modelWithGdpr, []string{"--output", out})
+		require.NoError(t, err)
+
+		aggPage := readPage(t, out, "domain_shop/bounded-context_ordering/aggregate_order/README.md")
+		assert.Contains(t, aggPage, "## GDPR Relevant Data\n\n- [placed-gdpr](gdpr-relevant-data_placed-gdpr.md) · → placed · 1 field\n")
+
+		gdprPage := readPage(t, out, "domain_shop/bounded-context_ordering/aggregate_order/gdpr-relevant-data_placed-gdpr.md")
+		assert.Contains(t, gdprPage, "# placed-gdpr\n\nGDPR Relevant Data `esdm:domain=shop/bounded-context=ordering/aggregate=order/gdpr-relevant-data=placed-gdpr`\n")
+		assert.Contains(t, gdprPage, "- fields: customerEmail\n")
+		assert.Contains(t, gdprPage, "- erasedBy: erased\n")
+		assert.Contains(t, gdprPage, "- retention: 7 years - Kept for 7 years under statutory tax law.\n")
+		assert.Contains(t, gdprPage, "- restrictedBy: archived-for-retention\n")
+	})
+
 	t.Run("returns an error for an unknown path segment", func(t *testing.T) {
 		out := filepath.Join(t.TempDir(), "docs")
 

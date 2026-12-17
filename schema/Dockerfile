@@ -11,4 +11,5 @@ FROM nginx:1.29.3-alpine3.22
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY core /usr/share/nginx/html/core
 COPY domain-storytelling /usr/share/nginx/html/domain-storytelling
+COPY gdpr /usr/share/nginx/html/gdpr
 COPY given-when-then /usr/share/nginx/html/given-when-then

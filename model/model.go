@@ -40,6 +40,7 @@ type Model struct {
 // here plus a dispatch case in the resolver.
 type Extensions struct {
 	DomainStorytelling DomainStorytellingIndex
+	Gdpr               GdprIndex
 	GivenWhenThen      GivenWhenThenIndex
 }
 
@@ -48,6 +49,13 @@ type Extensions struct {
 // Currently only Stories (kind: domain-story).
 type DomainStorytellingIndex struct {
 	Stories map[string]DomainStoryView
+}
+
+// GdprIndex groups every entity kind the gdpr extension
+// schema defines. Currently only RelevantData (kind:
+// gdpr-relevant-data).
+type GdprIndex struct {
+	RelevantData map[string]GdprRelevantDataView
 }
 
 // GivenWhenThenIndex groups every entity kind the
@@ -82,6 +90,9 @@ func NewModel() *Model {
 		Extensions: Extensions{
 			DomainStorytelling: DomainStorytellingIndex{
 				Stories: make(map[string]DomainStoryView),
+			},
+			Gdpr: GdprIndex{
+				RelevantData: make(map[string]GdprRelevantDataView),
 			},
 			GivenWhenThen: GivenWhenThenIndex{
 				Features: make(map[string]FeatureView),

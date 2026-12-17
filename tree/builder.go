@@ -171,6 +171,7 @@ func buildBoundedContext(m *model.Model, boundedContext model.BoundedContextView
 	valueObjectCount := 0
 	domainServiceCount := 0
 	actorCount := 0
+	gdprCount := 0
 
 	for _, aggregate := range filterAggregatesByBoundedContext(m, domain, name) {
 		n.Children = append(n.Children, buildAggregate(m, aggregate, withDetails))
@@ -212,6 +213,10 @@ func buildBoundedContext(m *model.Model, boundedContext model.BoundedContextView
 		n.Children = append(n.Children, buildActor(a, withDetails))
 		actorCount++
 	}
+	for _, gdpr := range filterGdprRelevantDataByBoundedContext(m, domain, name) {
+		n.Children = append(n.Children, buildGdprRelevantData(gdpr, withDetails))
+		gdprCount++
+	}
 
 	stats := plural(aggregateCount, "agg")
 	if s := plural(dynamicConsistencyBoundaryCount, "dcb"); s != "" {
@@ -236,6 +241,9 @@ func buildBoundedContext(m *model.Model, boundedContext model.BoundedContextView
 		stats = appendStat(stats, s)
 	}
 	if s := plural(actorCount, "act"); s != "" {
+		stats = appendStat(stats, s)
+	}
+	if s := plural(gdprCount, "gdpr"); s != "" {
 		stats = appendStat(stats, s)
 	}
 	if stats != "" {
@@ -288,6 +296,11 @@ func buildAggregate(m *model.Model, aggregate model.AggregateView, withDetails b
 		n.Children = append(n.Children, buildFeature(feature, withDetails))
 		featCount++
 	}
+	gdprCount := 0
+	for _, gdpr := range filterGdprRelevantDataByAggregate(m, domain, boundedContext, name) {
+		n.Children = append(n.Children, buildGdprRelevantData(gdpr, withDetails))
+		gdprCount++
+	}
 	invCount := len(aggregate.Invariants().Seq())
 
 	stats := plural(cmdCount, "cmd")
@@ -298,6 +311,9 @@ func buildAggregate(m *model.Model, aggregate model.AggregateView, withDetails b
 		stats = appendStat(stats, s)
 	}
 	if s := plural(featCount, "feat"); s != "" {
+		stats = appendStat(stats, s)
+	}
+	if s := plural(gdprCount, "gdpr"); s != "" {
 		stats = appendStat(stats, s)
 	}
 	if stats != "" {
@@ -748,6 +764,77 @@ func buildFeature(feature model.FeatureView, withDetails bool) *Node {
 	return n
 }
 
+func buildGdprRelevantData(doc model.GdprRelevantDataView, withDetails bool) *Node {
+	name, _ := doc.Name().Text()
+
+	n := &Node{
+		Kind:     "gdpr-relevant-data",
+		Name:     name,
+		Location: nameLocation(doc),
+		Document: doc.DocumentViewBase,
+	}
+
+	if ev, ok := doc.Event().Text(); ok && ev != "" {
+		n.Stats = append(n.Stats, "→ "+ev)
+	}
+	var fields []string
+	for _, item := range doc.Fields().Seq() {
+		if v, ok := item.Text(); ok {
+			fields = append(fields, v)
+		}
+	}
+	if len(fields) > 0 {
+		word := "field"
+		if len(fields) != 1 {
+			word = "fields"
+		}
+		n.Stats = append(n.Stats, fmt.Sprintf("%d %s", len(fields), word))
+	}
+
+	if withDetails {
+		if desc, ok := doc.Description().Text(); ok && desc != "" {
+			n.Lines = append(n.Lines, desc)
+		}
+		if len(fields) > 0 {
+			n.Lines = append(n.Lines, "fields: "+joinComma(fields))
+		}
+		var erasedBy []string
+		for _, item := range doc.ErasedBy().Seq() {
+			if v, ok := item.Text(); ok {
+				erasedBy = append(erasedBy, v)
+			}
+		}
+		if len(erasedBy) > 0 {
+			n.Lines = append(n.Lines, "erasedBy: "+joinComma(erasedBy))
+		}
+		if retention := doc.Retention(); retention.Exists() {
+			rule, _ := retention.Field("rule").Text()
+			duration := retention.Field("duration")
+			if duration.Exists() {
+				val, ok := duration.Field("value").Int()
+				unit, _ := duration.Field("unit").Text()
+				if ok && unit != "" {
+					n.Lines = append(n.Lines, fmt.Sprintf("retention: %d %s - %s", val, unit, rule))
+				} else if rule != "" {
+					n.Lines = append(n.Lines, "retention: "+rule)
+				}
+			} else if rule != "" {
+				n.Lines = append(n.Lines, "retention: "+rule)
+			}
+			var restrictedBy []string
+			for _, item := range retention.Field("restrictedBy").Seq() {
+				if v, ok := item.Text(); ok {
+					restrictedBy = append(restrictedBy, v)
+				}
+			}
+			if len(restrictedBy) > 0 {
+				n.Lines = append(n.Lines, "restrictedBy: "+joinComma(restrictedBy))
+			}
+		}
+	}
+	return n
+}
+
 func buildStory(story model.DomainStoryView, withDetails bool) *Node {
 	name, _ := story.Name().Text()
 
@@ -1171,6 +1258,50 @@ func filterFeaturesByUnit(m *model.Model, unitField, domain, boundedContext, uni
 			continue
 		}
 		if scopeText(v.Scope(), unitField) != unit {
+			continue
+		}
+		out = append(out, v)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		ni, _ := out[i].Name().Text()
+		nj, _ := out[j].Name().Text()
+		return ni < nj
+	})
+	return out
+}
+
+func filterGdprRelevantDataByAggregate(m *model.Model, domain, boundedContext, aggregate string) []model.GdprRelevantDataView {
+	var out []model.GdprRelevantDataView
+	for _, v := range m.Extensions.Gdpr.RelevantData {
+		if scopeText(v.Scope(), "domain") != domain {
+			continue
+		}
+		if scopeText(v.Scope(), "boundedContext") != boundedContext {
+			continue
+		}
+		if scopeText(v.Scope(), "aggregate") != aggregate {
+			continue
+		}
+		out = append(out, v)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		ni, _ := out[i].Name().Text()
+		nj, _ := out[j].Name().Text()
+		return ni < nj
+	})
+	return out
+}
+
+func filterGdprRelevantDataByBoundedContext(m *model.Model, domain, boundedContext string) []model.GdprRelevantDataView {
+	var out []model.GdprRelevantDataView
+	for _, v := range m.Extensions.Gdpr.RelevantData {
+		if scopeText(v.Scope(), "domain") != domain {
+			continue
+		}
+		if scopeText(v.Scope(), "boundedContext") != boundedContext {
+			continue
+		}
+		if scopeText(v.Scope(), "aggregate") != "" {
 			continue
 		}
 		out = append(out, v)

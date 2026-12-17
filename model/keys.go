@@ -156,6 +156,30 @@ func FeatureUnit(scope ast.Node) string {
 	return ""
 }
 
+// GdprRelevantDataKey is the key for a gdpr-relevant-data document.
+// It is scoped like the event it is about.
+func GdprRelevantDataKey(domain, boundedContext, aggregate, name string) string {
+	return domain + "/" + boundedContext + "/" + aggregate + "/" + name
+}
+
+// KeyForGdprDocument builds the composite key for a gdpr
+// document by kind. Returns ("", false) when the document
+// has no readable name or the kind is not one this
+// extension defines.
+func KeyForGdprDocument(view DocumentViewBase, kind string) (string, bool) {
+	name, ok := view.Name().Text()
+	if !ok {
+		return "", false
+	}
+	scope := view.Field("scope")
+
+	switch kind {
+	case "gdpr-relevant-data":
+		return GdprRelevantDataKey(ScopeText(scope, "domain"), ScopeText(scope, "boundedContext"), ScopeText(scope, "aggregate"), name), true
+	}
+	return "", false
+}
+
 // KeyForGivenWhenThenDocument builds the composite key for
 // a given-when-then document by kind. Returns ("", false)
 // when the document has no readable name or the kind is not

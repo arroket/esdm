@@ -84,5 +84,10 @@ func Catalog() []Rule {
 		newUncoveredInvariantRule(),
 		newScenarioWhenMismatchedFeatureScopeRule(),
 		newScenarioThenMismatchedFeatureScopeRule(),
+		newGdprRelevantDataReferencesUnknownEventRule(),
+		newGdprRelevantDataReferencesUnknownFieldRule(),
+		newGdprRelevantDataReferencesUnknownErasureEventRule(),
+		newGdprRelevantDataReferencesUnknownRestrictionEventRule(),
+		newGdprDuplicateRelevantDataForEventRule(),
 	}
 }

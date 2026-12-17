@@ -28,6 +28,7 @@ func TestFacadesMatchSchema(t *testing.T) {
 	coreSchema := parseSchemaBytes(t, schema.Core())
 	extensionSchema := parseSchemaBytes(t, extensionBytes(t, "domain-storytelling"))
 	givenWhenThenSchema := parseSchemaBytes(t, extensionBytes(t, "given-when-then"))
+	gdprSchema := parseSchemaBytes(t, extensionBytes(t, "gdpr"))
 
 	cases := []struct {
 		name   string
@@ -55,6 +56,7 @@ func TestFacadesMatchSchema(t *testing.T) {
 		{name: "ExternalSystemView", facade: model.ExternalSystemView{}, kind: "external-system", schema: coreSchema},
 		{name: "DomainStoryView", facade: model.DomainStoryView{}, kind: "domain-story", schema: extensionSchema},
 		{name: "FeatureView", facade: model.FeatureView{}, kind: "feature", schema: givenWhenThenSchema},
+		{name: "GdprRelevantDataView", facade: model.GdprRelevantDataView{}, kind: "gdpr-relevant-data", schema: gdprSchema},
 	}
 
 	for _, c := range cases {

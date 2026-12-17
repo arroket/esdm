@@ -73,6 +73,25 @@ func TestGivenWhenThenReference(t *testing.T) {
 	})
 }
 
+func TestGdprReference(t *testing.T) {
+	t.Parallel()
+
+	document := loadExtension(t, "gdpr")
+	index := newSchemaIndex(document)
+	inventory := index.inventory(document)
+
+	markdown := readReference(t, filepath.Join("docs", "extensions", "gdpr", "reference", "gdpr-relevant-data.md"))
+	where := "extensions/gdpr/reference/gdpr-relevant-data.md"
+
+	t.Run("mentions every common field", func(t *testing.T) {
+		assertCommonFields(t, markdown, where)
+	})
+
+	t.Run("mentions every schema field and enum value", func(t *testing.T) {
+		assertInventory(t, markdown, inventory, where)
+	})
+}
+
 func TestDomainStorytellingReference(t *testing.T) {
 	t.Parallel()
 

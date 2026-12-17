@@ -1,0 +1,93 @@
+type: object
+properties:
+    apiVersion:
+        const: schema.esdm.io/gdpr/v1
+    kind:
+        const: gdpr-relevant-data
+    name:
+        type: string
+        pattern: "^[a-z][a-z0-9-]*$"
+    description:
+        type: string
+    metadata:
+        type: object
+        properties:
+            labels:
+                type: object
+                additionalProperties:
+                    type: string
+            annotations:
+                type: object
+                additionalProperties:
+                    type: string
+        additionalProperties: false
+    scope:
+        oneOf:
+            - type: object
+              properties:
+                domain:
+                    type: string
+                    pattern: "^[a-z][a-z0-9-]*$"
+                boundedContext:
+                    type: string
+                    pattern: "^[a-z][a-z0-9-]*$"
+                aggregate:
+                    type: string
+                    pattern: "^[a-z][a-z0-9-]*$"
+              required: [domain, boundedContext, aggregate]
+              additionalProperties: false
+            - type: object
+              properties:
+                domain:
+                    type: string
+                    pattern: "^[a-z][a-z0-9-]*$"
+                boundedContext:
+                    type: string
+                    pattern: "^[a-z][a-z0-9-]*$"
+              required: [domain, boundedContext]
+              additionalProperties: false
+    event:
+        type: string
+        pattern: "^[a-z][a-z0-9-]*$"
+    fields:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+            type: string
+            minLength: 1
+    erasedBy:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+            type: string
+            pattern: "^[a-z][a-z0-9-]*$"
+    retention:
+        type: object
+        properties:
+            rule:
+                type: string
+                minLength: 1
+            duration:
+                type: object
+                properties:
+                    value:
+                        type: integer
+                        minimum: 1
+                    unit:
+                        type: string
+                        enum: [seconds, minutes, hours, days, weeks, months, years]
+                required: [value, unit]
+                additionalProperties: false
+            restrictedBy:
+                type: array
+                minItems: 1
+                uniqueItems: true
+                items:
+                    type: string
+                    pattern: "^[a-z][a-z0-9-]*$"
+        required: [rule]
+        additionalProperties: false
+required: [apiVersion, kind, name, scope, event, fields, erasedBy]
+unevaluatedProperties: false

@@ -1,0 +1,169 @@
+# Extension schema for GDPR-relevant data.
+#
+# A `gdpr-relevant-data` document names one event of the core model, lists the
+# properties of that event's `data` that are relevant for GDPR, and names the
+# event(s) in the same scope that permanently erase that data (`erasedBy`).
+# When the data is subject to a retention rule – for example a statutory
+# retention period or an automatic expiry – an optional `retention` block
+# states the rule, an optional structured duration, and any event(s) that
+# restrict processing before erasure (`restrictedBy`).
+#
+# It stays strictly technology-free: it does not say where data is stored or
+# how erasure is implemented. The core model stays free of this concern, as it
+# does for scenarios and stories.
+#
+# Cross-field references – the event exists, each listed property is a
+# property of its `data`, every `erasedBy` and `retention.restrictedBy` event
+# exists in the same scope and is not the marked event itself, and at most one
+# document marks a given event – are modeling rules the schema does not
+# enforce. The linter mirrors them as separate rules.
+#
+# For the extension mechanism (URL layout, dispatch on `apiVersion`,
+# symmetric path structure for core and extensions) see the header comment
+# of the core schema document.
+$id: "https://schema.esdm.io/gdpr/v1"
+$schema: "https://json-schema.org/draft/2020-12/schema"
+x-esdm-schema-revision: "1.0.0"
+x-esdm-file-suffix: ".esdm.yaml"
+x-esdm-document-separator: "---"
+x-esdm-project-layout:
+  schemas-directory: "schemas"
+  schema-path-template: "schemas/{name}/{version}.yaml"
+description: "Extension schema for GDPR-relevant data. A `gdpr-relevant-data` document names one event, lists the properties of its data that are relevant for GDPR, names the event(s) that erase them, and optionally captures retention rules and restriction events."
+
+$defs:
+  name:
+    # Inlined rather than `$ref`-ed into the core so the extension
+    # document validates in isolation. Same pattern as the core's
+    # `$defs/name`.
+    type: string
+    pattern: "^[a-z][a-z0-9-]*$"
+
+  propertyName:
+    # A reference to a property of the event's `data`. Same rule as the
+    # core's `propertyName`: whether the property exists is the linter's
+    # question, not this pattern's.
+    type: string
+    minLength: 1
+
+  scopeAggregate:
+    # An event owned by an aggregate. Same shape as the core's
+    # `scopeAggregate`.
+    type: object
+    properties:
+      domain:
+        $ref: "#/$defs/name"
+      boundedContext:
+        $ref: "#/$defs/name"
+      aggregate:
+        $ref: "#/$defs/name"
+    required: [domain, boundedContext, aggregate]
+    additionalProperties: false
+
+  scopeBoundedContext:
+    # An event that is free-standing within its bounded context. Same
+    # shape as the core's `scopeBoundedContext`.
+    type: object
+    properties:
+      domain:
+        $ref: "#/$defs/name"
+      boundedContext:
+        $ref: "#/$defs/name"
+    required: [domain, boundedContext]
+    additionalProperties: false
+
+  duration:
+    # Structured duration matching `process-manager.timers[].after` in the
+    # core schema: avoids ISO-8601 cryptography in favor of a human-readable
+    # shape that validates at the schema level.
+    type: object
+    properties:
+      value:
+        type: integer
+        minimum: 1
+      unit:
+        type: string
+        enum: [seconds, minutes, hours, days, weeks, months, years]
+    required: [value, unit]
+    additionalProperties: false
+
+  eventNameList:
+    # A non-empty list of distinct event names within the document's `scope`.
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      $ref: "#/$defs/name"
+
+  retention:
+    # Captures why and how long the marked data is retained before erasure,
+    # and optionally which event(s) restrict its processing during retention
+    # (for example under GDPR Art. 18 while a statutory period runs).
+    type: object
+    properties:
+      rule:
+        # Domain-level retention rule in natural language (for example "Kept
+        # for 7 years from end of fiscal year under BAO § 132 and UGB § 212").
+        type: string
+        minLength: 1
+      duration:
+        $ref: "#/$defs/duration"
+      restrictedBy:
+        # Event(s) in the same `scope` that restrict processing of this data
+        # before it can be permanently erased (for example
+        # `archived-for-retention`).
+        $ref: "#/$defs/eventNameList"
+    required: [rule]
+    additionalProperties: false
+
+type: object
+properties:
+  apiVersion:
+    const: schema.esdm.io/gdpr/v1
+  kind:
+    const: gdpr-relevant-data
+  name:
+    $ref: "#/$defs/name"
+  description:
+    type: string
+  metadata:
+    type: object
+    properties:
+      labels:
+        type: object
+        additionalProperties:
+          type: string
+      annotations:
+        type: object
+        additionalProperties:
+          type: string
+    additionalProperties: false
+  scope:
+    # The scope of the event the document is about: the same scope the
+    # event has in the core model.
+    oneOf:
+      - $ref: "#/$defs/scopeAggregate"
+      - $ref: "#/$defs/scopeBoundedContext"
+  event:
+    # The name of the event, within `scope`.
+    $ref: "#/$defs/name"
+  fields:
+    # The top-level properties of the event's `data` that are relevant for
+    # GDPR. A list without content is noise, so it is omitted instead of
+    # written as `[]`.
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      $ref: "#/$defs/propertyName"
+  erasedBy:
+    # Event(s) in the same `scope` that permanently erase the marked data.
+    # Every piece of personal data has an end of life under GDPR storage
+    # limitation, so at least one erasure event is required.
+    $ref: "#/$defs/eventNameList"
+  retention:
+    # Optional retention rule for data that is kept for a period or subject
+    # to statutory retention before erasure.
+    $ref: "#/$defs/retention"
+required: [apiVersion, kind, name, scope, event, fields, erasedBy]
+unevaluatedProperties: false
