@@ -1,6 +1,6 @@
 # GDPR Reference
 
-This chapter is the canonical reference for the GDPR extension. The extension defines a single document kind, `gdpr-relevant-data`, that marks which properties of an Event are relevant for GDPR, names the Event(s) that permanently erase them, and optionally records retention rules and restriction Events.
+This chapter is the canonical reference for the GDPR extension. The extension defines a single document kind, `gdpr-relevant-data`, that marks which properties of an Event are relevant for GDPR, names the Event(s) that permanently erase them, optionally names the properties whose values must be unique, and optionally records retention rules and restriction Events.
 
 ## Schema Identity
 
@@ -8,7 +8,7 @@ The machine-readable schema is identified by `https://schema.esdm.io/gdpr/v1`. T
 
 ## Kinds
 
-- **[gdpr-relevant-data](/extensions/gdpr/reference/gdpr-relevant-data.md)** – Marks the GDPR-relevant properties of one Event, the Event(s) that erase them, and optional retention rules and restriction Events.
+- **[gdpr-relevant-data](/extensions/gdpr/reference/gdpr-relevant-data.md)** – Marks the GDPR-relevant properties of one Event, the Event(s) that erase them, optional unique properties, and optional retention rules and restriction Events.
 
 ## Linter Rules
 

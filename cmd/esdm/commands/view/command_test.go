@@ -955,6 +955,57 @@ erasedBy:
 		assert.Contains(t, out, "gdpr-relevant-data session-started-gdpr  → session-started · 1 field")
 	})
 
+	t.Run("shows the unique fields of gdpr-relevant-data only with details", func(t *testing.T) {
+		dir := t.TempDir()
+		writeMinimalModel(t, dir)
+		writeFile(t, dir, "gdpr.esdm.yaml", `apiVersion: schema.esdm.io/core/v1
+kind: event
+name: confirmed
+scope:
+  domain: shop
+  boundedContext: ordering
+  aggregate: order
+data:
+  type: object
+  properties:
+    customerEmail:
+      type: string
+---
+apiVersion: schema.esdm.io/core/v1
+kind: event
+name: erased
+scope:
+  domain: shop
+  boundedContext: ordering
+  aggregate: order
+data:
+  type: object
+---
+apiVersion: schema.esdm.io/gdpr/v1
+kind: gdpr-relevant-data
+name: confirmed-gdpr
+scope:
+  domain: shop
+  boundedContext: ordering
+  aggregate: order
+event: confirmed
+fields:
+  - customerEmail
+erasedBy:
+  - erased
+unique:
+  - customerEmail
+`)
+
+		detailed, err := runViewCommand(t, []string{"--directory", dir, "--color", "never", "--with-details"})
+		require.NoError(t, err)
+		assert.Contains(t, detailed, "unique: customerEmail")
+
+		compact, err := runViewCommand(t, []string{"--directory", dir, "--color", "never"})
+		require.NoError(t, err)
+		assert.NotContains(t, compact, "unique:")
+	})
+
 	t.Run("inline-marks nodes that are subject to a linter diagnostic", func(t *testing.T) {
 		dir := t.TempDir()
 		writeMinimalModel(t, dir)

@@ -8,15 +8,25 @@
 # states the rule, an optional structured duration, and any event(s) that
 # restrict processing before erasure (`restrictedBy`).
 #
+# When the values of a marked property must differ between instances – for
+# example the email address of an account – an optional `unique` list names
+# that property. The same property name in the same bounded context forms one
+# pool of values. While a value is not erased, no two instances hold the same
+# value in the pool. An instance holds the value of its latest event that
+# carries the property, and a value is free again once one of the `erasedBy`
+# events has happened for its instance. How values are compared, for example
+# without regard to case, belongs to the description of the property.
+#
 # It stays strictly technology-free: it does not say where data is stored or
 # how erasure is implemented. The core model stays free of this concern, as it
 # does for scenarios and stories.
 #
 # Cross-field references – the event exists, each listed property is a
-# property of its `data`, every `erasedBy` and `retention.restrictedBy` event
-# exists in the same scope and is not the marked event itself, and at most one
-# document marks a given event – are modeling rules the schema does not
-# enforce. The linter mirrors them as separate rules.
+# property of its `data`, each `unique` entry is also listed in `fields`,
+# every `erasedBy` and `retention.restrictedBy` event exists in the same scope
+# and is not the marked event itself, and at most one document marks a given
+# event – are modeling rules the schema does not enforce. The linter mirrors
+# them as separate rules.
 #
 # For the extension mechanism (URL layout, dispatch on `apiVersion`,
 # symmetric path structure for core and extensions) see the header comment
@@ -29,7 +39,7 @@ x-esdm-document-separator: "---"
 x-esdm-project-layout:
   schemas-directory: "schemas"
   schema-path-template: "schemas/{name}/{version}.yaml"
-description: "Extension schema for GDPR-relevant data. A `gdpr-relevant-data` document names one event, lists the properties of its data that are relevant for GDPR, names the event(s) that erase them, and optionally captures retention rules and restriction events."
+description: "Extension schema for GDPR-relevant data. A `gdpr-relevant-data` document names one event, lists the properties of its data that are relevant for GDPR, names the event(s) that erase them, and optionally names the properties whose values must be unique and captures retention rules and restriction events."
 
 $defs:
   name:
@@ -161,6 +171,16 @@ properties:
     # Every piece of personal data has an end of life under GDPR storage
     # limitation, so at least one erasure event is required.
     $ref: "#/$defs/eventNameList"
+  unique:
+    # The properties of `fields` whose values must be unique. The same property
+    # name in the same bounded context forms one pool of values; see the header
+    # comment for the meaning. A list without content is noise, so it is omitted
+    # instead of written as `[]`.
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      $ref: "#/$defs/propertyName"
   retention:
     # Optional retention rule for data that is kept for a period or subject
     # to statutory retention before erasure.

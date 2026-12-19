@@ -34,6 +34,12 @@ func (p GdprRelevantDataView) ErasedBy() ast.Node {
 	return p.Field("erasedBy")
 }
 
+// Unique returns the optional list of marked event data
+// properties whose values must be unique.
+func (p GdprRelevantDataView) Unique() ast.Node {
+	return p.Field("unique")
+}
+
 // Retention returns the optional retention block (rule,
 // optional duration, and optional restrictedBy events).
 func (p GdprRelevantDataView) Retention() ast.Node {

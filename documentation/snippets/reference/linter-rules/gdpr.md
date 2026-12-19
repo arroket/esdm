@@ -27,3 +27,9 @@ Every entry of `fields` in a `gdpr-relevant-data` document must be a property of
 Severity: `error`
 
 Every entry of `retention.restrictedBy` in a `gdpr-relevant-data` document must be a declared Event in the same scope, and must not be the marked Event itself. Otherwise the document points to a restriction Event that does not exist or claims an Event restricts its own data.
+
+### `esdm/gdpr/unique-references-unmarked-field` { #gdpr-unique-references-unmarked-field }
+
+Severity: `error`
+
+Every entry of `unique` in a `gdpr-relevant-data` document must also be listed in `fields` of the same document. Otherwise the document demands unique values for data that it does not mark as relevant for GDPR, and nothing says which Event erases the value and frees it again.
