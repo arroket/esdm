@@ -172,23 +172,3 @@ erasedBy: [erased]
 		assert.Contains(t, diags[0].Related[0].Message, "registered-gdpr-relevant-data")
 	})
 }
-
-func TestGdprUniqueReferencesUnmarkedField(t *testing.T) {
-	rule := findCatalogRule(t, "esdm/gdpr/unique-references-unmarked-field")
-
-	t.Run("does not throw when unique is omitted", func(t *testing.T) {
-		assert.Empty(t, runRule(t, rule, buildModel(t, gdprRelevantData("registered", "[email, plan]", "[erased]", ""))))
-	})
-
-	t.Run("does not throw when every unique field is listed in fields", func(t *testing.T) {
-		assert.Empty(t, runRule(t, rule, buildModel(t, gdprRelevantData("registered", "[email, plan]", "[erased]", "unique: [email]\n"))))
-	})
-
-	t.Run("throws for each unique field that is not listed in fields", func(t *testing.T) {
-		diags := runRule(t, rule, buildModel(t, gdprRelevantData("registered", "[email]", "[erased]", "unique: [email, plan, nick]\n")))
-		require.Len(t, diags, 2)
-		assert.Contains(t, diags[0].Message, "plan")
-		assert.Contains(t, diags[0].Message, "registered-gdpr-relevant-data")
-		assert.Contains(t, diags[1].Message, "nick")
-	})
-}

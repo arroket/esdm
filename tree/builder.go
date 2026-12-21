@@ -798,15 +798,6 @@ func buildGdprRelevantData(doc model.GdprRelevantDataView, withDetails bool) *No
 		if len(fields) > 0 {
 			n.Lines = append(n.Lines, "fields: "+joinComma(fields))
 		}
-		var unique []string
-		for _, item := range doc.Unique().Seq() {
-			if v, ok := item.Text(); ok {
-				unique = append(unique, v)
-			}
-		}
-		if len(unique) > 0 {
-			n.Lines = append(n.Lines, "unique: "+joinComma(unique))
-		}
 		var erasedBy []string
 		for _, item := range doc.ErasedBy().Seq() {
 			if v, ok := item.Text(); ok {

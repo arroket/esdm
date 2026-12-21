@@ -340,52 +340,6 @@ erasedBy:
 		assert.Empty(t, diagnostics, "expected no diagnostics, got %+v", diagnostics)
 	})
 
-	t.Run("accepts a gdpr-relevant-data document with unique fields", func(t *testing.T) {
-		path := writeTempFile(t, `apiVersion: schema.esdm.io/gdpr/v1
-kind: gdpr-relevant-data
-name: registered-gdpr-relevant-data
-scope:
-  domain: accounts
-  boundedContext: identity
-  aggregate: user
-event: registered
-fields:
-  - email
-  - name
-erasedBy:
-  - erased
-unique:
-  - email
-`)
-
-		parsed, diagnostics, err := parser.Parse(path)
-		require.NoError(t, err)
-		require.NotNil(t, parsed)
-		assert.Empty(t, diagnostics, "expected no diagnostics, got %+v", diagnostics)
-	})
-
-	t.Run("rejects a gdpr-relevant-data document with an empty unique list", func(t *testing.T) {
-		path := writeTempFile(t, `apiVersion: schema.esdm.io/gdpr/v1
-kind: gdpr-relevant-data
-name: registered-gdpr-relevant-data
-scope:
-  domain: accounts
-  boundedContext: identity
-  aggregate: user
-event: registered
-fields:
-  - email
-erasedBy:
-  - erased
-unique: []
-`)
-
-		_, diagnostics, err := parser.Parse(path)
-		require.NoError(t, err)
-		assert.True(t, hasRuleID(diagnostics, "esdm/structure/constraint-violation"),
-			"expected constraint-violation for an empty unique list, got %+v", diagnostics)
-	})
-
 	t.Run("rejects a gdpr-relevant-data document without erasedBy", func(t *testing.T) {
 		path := writeTempFile(t, `apiVersion: schema.esdm.io/gdpr/v1
 kind: gdpr-relevant-data

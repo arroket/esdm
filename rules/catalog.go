@@ -89,6 +89,5 @@ func Catalog() []Rule {
 		newGdprRelevantDataReferencesUnknownErasureEventRule(),
 		newGdprRelevantDataReferencesUnknownRestrictionEventRule(),
 		newGdprDuplicateRelevantDataForEventRule(),
-		newGdprUniqueReferencesUnmarkedFieldRule(),
 	}
 }
