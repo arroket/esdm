@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/thenativeweb/esdm/ast"
 	"github.com/thenativeweb/esdm/model"
 	"github.com/thenativeweb/esdm/modelpath"
 )
@@ -213,8 +214,8 @@ func buildBoundedContext(m *model.Model, boundedContext model.BoundedContextView
 		n.Children = append(n.Children, buildActor(a, withDetails))
 		actorCount++
 	}
-	for _, gdpr := range filterGdprRelevantDataByBoundedContext(m, domain, name) {
-		n.Children = append(n.Children, buildGdprRelevantData(gdpr, withDetails))
+	for _, relevantData := range filterGdprRelevantDataByScope(m, domain, name, "") {
+		n.Children = append(n.Children, buildGdprRelevantData(relevantData, withDetails))
 		gdprCount++
 	}
 
@@ -297,8 +298,8 @@ func buildAggregate(m *model.Model, aggregate model.AggregateView, withDetails b
 		featCount++
 	}
 	gdprCount := 0
-	for _, gdpr := range filterGdprRelevantDataByAggregate(m, domain, boundedContext, name) {
-		n.Children = append(n.Children, buildGdprRelevantData(gdpr, withDetails))
+	for _, relevantData := range filterGdprRelevantDataByScope(m, domain, boundedContext, name) {
+		n.Children = append(n.Children, buildGdprRelevantData(relevantData, withDetails))
 		gdprCount++
 	}
 	invCount := len(aggregate.Invariants().Seq())
@@ -764,25 +765,21 @@ func buildFeature(feature model.FeatureView, withDetails bool) *Node {
 	return n
 }
 
-func buildGdprRelevantData(doc model.GdprRelevantDataView, withDetails bool) *Node {
-	name, _ := doc.Name().Text()
+func buildGdprRelevantData(relevantData model.GdprRelevantDataView, withDetails bool) *Node {
+	name, _ := relevantData.Name().Text()
 
 	n := &Node{
 		Kind:     "gdpr-relevant-data",
 		Name:     name,
-		Location: nameLocation(doc),
-		Document: doc.DocumentViewBase,
+		Location: nameLocation(relevantData),
+		Document: relevantData.DocumentViewBase,
 	}
 
-	if ev, ok := doc.Event().Text(); ok && ev != "" {
-		n.Stats = append(n.Stats, "→ "+ev)
+	if event, ok := relevantData.Event().Text(); ok && event != "" {
+		n.Stats = append(n.Stats, "→ "+event)
 	}
-	var fields []string
-	for _, item := range doc.Fields().Seq() {
-		if v, ok := item.Text(); ok {
-			fields = append(fields, v)
-		}
-	}
+
+	fields := textsOf(relevantData.Fields())
 	if len(fields) > 0 {
 		word := "field"
 		if len(fields) != 1 {
@@ -792,47 +789,41 @@ func buildGdprRelevantData(doc model.GdprRelevantDataView, withDetails bool) *No
 	}
 
 	if withDetails {
-		if desc, ok := doc.Description().Text(); ok && desc != "" {
+		if desc, ok := relevantData.Description().Text(); ok && desc != "" {
 			n.Lines = append(n.Lines, desc)
 		}
 		if len(fields) > 0 {
 			n.Lines = append(n.Lines, "fields: "+joinComma(fields))
 		}
-		var erasedBy []string
-		for _, item := range doc.ErasedBy().Seq() {
-			if v, ok := item.Text(); ok {
-				erasedBy = append(erasedBy, v)
-			}
-		}
-		if len(erasedBy) > 0 {
+		if erasedBy := textsOf(relevantData.ErasedBy()); len(erasedBy) > 0 {
 			n.Lines = append(n.Lines, "erasedBy: "+joinComma(erasedBy))
 		}
-		if retention := doc.Retention(); retention.Exists() {
-			rule, _ := retention.Field("rule").Text()
-			duration := retention.Field("duration")
-			if duration.Exists() {
-				val, ok := duration.Field("value").Int()
-				unit, _ := duration.Field("unit").Text()
-				if ok && unit != "" {
-					n.Lines = append(n.Lines, fmt.Sprintf("retention: %d %s - %s", val, unit, rule))
-				} else if rule != "" {
-					n.Lines = append(n.Lines, "retention: "+rule)
-				}
-			} else if rule != "" {
-				n.Lines = append(n.Lines, "retention: "+rule)
+		if rule, ok := relevantData.Retention().Field("rule").Text(); ok && rule != "" {
+			duration := relevantData.Retention().Field("duration")
+			value, hasValue := duration.Field("value").Int()
+			unit, hasUnit := duration.Field("unit").Text()
+			if hasValue && hasUnit {
+				rule = fmt.Sprintf("%d %s - %s", value, unit, rule)
 			}
-			var restrictedBy []string
-			for _, item := range retention.Field("restrictedBy").Seq() {
-				if v, ok := item.Text(); ok {
-					restrictedBy = append(restrictedBy, v)
-				}
-			}
-			if len(restrictedBy) > 0 {
-				n.Lines = append(n.Lines, "restrictedBy: "+joinComma(restrictedBy))
-			}
+			n.Lines = append(n.Lines, "retention: "+rule)
+		}
+		if restrictedBy := textsOf(relevantData.Retention().Field("restrictedBy")); len(restrictedBy) > 0 {
+			n.Lines = append(n.Lines, "restrictedBy: "+joinComma(restrictedBy))
 		}
 	}
 	return n
+}
+
+// textsOf returns the entries of a list of strings and
+// skips every entry that is not a string scalar.
+func textsOf(list ast.Node) []string {
+	var out []string
+	for _, item := range list.Seq() {
+		if text, ok := item.Text(); ok {
+			out = append(out, text)
+		}
+	}
+	return out
 }
 
 func buildStory(story model.DomainStoryView, withDetails bool) *Node {
@@ -1270,7 +1261,11 @@ func filterFeaturesByUnit(m *model.Model, unitField, domain, boundedContext, uni
 	return out
 }
 
-func filterGdprRelevantDataByAggregate(m *model.Model, domain, boundedContext, aggregate string) []model.GdprRelevantDataView {
+// filterGdprRelevantDataByScope returns the documents that
+// mark an event in the given scope. An empty aggregate
+// selects the free-standing events of the bounded context,
+// because their scope names no aggregate.
+func filterGdprRelevantDataByScope(m *model.Model, domain, boundedContext, aggregate string) []model.GdprRelevantDataView {
 	var out []model.GdprRelevantDataView
 	for _, v := range m.Extensions.Gdpr.RelevantData {
 		if scopeText(v.Scope(), "domain") != domain {
@@ -1280,28 +1275,6 @@ func filterGdprRelevantDataByAggregate(m *model.Model, domain, boundedContext, a
 			continue
 		}
 		if scopeText(v.Scope(), "aggregate") != aggregate {
-			continue
-		}
-		out = append(out, v)
-	}
-	sort.Slice(out, func(i, j int) bool {
-		ni, _ := out[i].Name().Text()
-		nj, _ := out[j].Name().Text()
-		return ni < nj
-	})
-	return out
-}
-
-func filterGdprRelevantDataByBoundedContext(m *model.Model, domain, boundedContext string) []model.GdprRelevantDataView {
-	var out []model.GdprRelevantDataView
-	for _, v := range m.Extensions.Gdpr.RelevantData {
-		if scopeText(v.Scope(), "domain") != domain {
-			continue
-		}
-		if scopeText(v.Scope(), "boundedContext") != boundedContext {
-			continue
-		}
-		if scopeText(v.Scope(), "aggregate") != "" {
 			continue
 		}
 		out = append(out, v)

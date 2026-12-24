@@ -15,7 +15,7 @@ These are deliberate product decisions, not gaps. Do not "fix" them.
 ## Linter Rules
 
 - Rules do not set `RuleID`, `Severity`, or `DocumentationURL`; the runner stamps all three from `Meta()`.
-- RuleID format: `esdm/<category>/<name>`. Allowed categories: `structure`, `naming`, `modeling`, `linguistic`, `system`, `gwt` (rules over the given-when-then extension).
+- RuleID format: `esdm/<category>/<name>`. Allowed categories: `structure`, `naming`, `modeling`, `linguistic`, `system`, `gwt` (rules over the given-when-then extension), `gdpr` (rules over the gdpr extension).
 - Severity is fixed per rule, never per finding.
 - A new rule is a new file in `rules/` with a `newXxxRule()` constructor and an entry in `Catalog()`.
 - A rule over an extension sets `Extension` in its `Meta()` to the extension's directory name under `schema/` (for example `given-when-then`); core rules leave it empty. The field decides which Linter Rules page of the documentation lists the rule.

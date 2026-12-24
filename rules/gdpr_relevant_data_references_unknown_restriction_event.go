@@ -26,17 +26,17 @@ func (*gdprRelevantDataReferencesUnknownRestrictionEventRule) Meta() Meta {
 }
 
 func (*gdprRelevantDataReferencesUnknownRestrictionEventRule) Check(ctx context.Context, m *model.Model, report diag.Reporter) {
-	for _, doc := range sortedByName(m.Extensions.Gdpr.RelevantData) {
-		retention := doc.Retention()
+	for _, relevantData := range sortedByName(m.Extensions.Gdpr.RelevantData) {
+		retention := relevantData.Retention()
 		if !retention.Exists() {
 			continue
 		}
-		eventName, _ := doc.Event().Text()
-		scope := doc.Scope()
+		eventName, _ := relevantData.Event().Text()
+		scope := relevantData.Scope()
 		domain := scopeField(scope, "domain")
 		boundedContext := scopeField(scope, "boundedContext")
 		aggregate := scopeField(scope, "aggregate")
-		name, _ := doc.Name().Text()
+		name, _ := relevantData.Name().Text()
 
 		for _, restrictionNode := range retention.Field("restrictedBy").Seq() {
 			restrictionEvent, ok := restrictionNode.Text()
@@ -50,7 +50,7 @@ func (*gdprRelevantDataReferencesUnknownRestrictionEventRule) Check(ctx context.
 				})
 				continue
 			}
-			if _, found := m.LookupEvent(domain, boundedContext, aggregate, restrictionEvent); found {
+			if _, ok := m.LookupEvent(domain, boundedContext, aggregate, restrictionEvent); ok {
 				continue
 			}
 			report.Report(diag.Diagnostic{

@@ -26,17 +26,17 @@ func (*gdprRelevantDataReferencesUnknownEventRule) Meta() Meta {
 }
 
 func (*gdprRelevantDataReferencesUnknownEventRule) Check(ctx context.Context, m *model.Model, report diag.Reporter) {
-	for _, doc := range sortedByName(m.Extensions.Gdpr.RelevantData) {
-		eventNode := doc.Event()
+	for _, relevantData := range sortedByName(m.Extensions.Gdpr.RelevantData) {
+		eventNode := relevantData.Event()
 		eventName, ok := eventNode.Text()
 		if !ok {
 			continue
 		}
-		scope := doc.Scope()
-		if _, found := m.LookupEvent(scopeField(scope, "domain"), scopeField(scope, "boundedContext"), scopeField(scope, "aggregate"), eventName); found {
+		scope := relevantData.Scope()
+		if _, ok := m.LookupEvent(scopeField(scope, "domain"), scopeField(scope, "boundedContext"), scopeField(scope, "aggregate"), eventName); ok {
 			continue
 		}
-		name, _ := doc.Name().Text()
+		name, _ := relevantData.Name().Text()
 		report.Report(diag.Diagnostic{
 			Message:  fmt.Sprintf("gdpr-relevant-data %q references event %q which is not declared in the model", name, eventName),
 			Location: eventNode.Location(),

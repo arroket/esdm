@@ -12,30 +12,30 @@ type GdprRelevantDataView struct {
 // Scope returns the scope field: the scope of the event
 // the document is about (scopeAggregate or
 // scopeBoundedContext).
-func (p GdprRelevantDataView) Scope() ast.Node {
-	return p.Field("scope")
+func (g GdprRelevantDataView) Scope() ast.Node {
+	return g.Field("scope")
 }
 
 // Event returns the name of the event the document is
 // about.
-func (p GdprRelevantDataView) Event() ast.Node {
-	return p.Field("event")
+func (g GdprRelevantDataView) Event() ast.Node {
+	return g.Field("event")
 }
 
 // Fields returns the list of event data properties that
 // are relevant for GDPR.
-func (p GdprRelevantDataView) Fields() ast.Node {
-	return p.Field("fields")
+func (g GdprRelevantDataView) Fields() ast.Node {
+	return g.Field("fields")
 }
 
 // ErasedBy returns the list of event names in the same
 // scope that permanently erase the marked data.
-func (p GdprRelevantDataView) ErasedBy() ast.Node {
-	return p.Field("erasedBy")
+func (g GdprRelevantDataView) ErasedBy() ast.Node {
+	return g.Field("erasedBy")
 }
 
 // Retention returns the optional retention block (rule,
 // optional duration, and optional restrictedBy events).
-func (p GdprRelevantDataView) Retention() ast.Node {
-	return p.Field("retention")
+func (g GdprRelevantDataView) Retention() ast.Node {
+	return g.Field("retention")
 }

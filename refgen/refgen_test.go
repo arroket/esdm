@@ -33,6 +33,7 @@ func TestSnippets(t *testing.T) {
 
 		assert.Contains(t, snippets, "reference/extensions/given-when-then/feature.yaml")
 		assert.Contains(t, snippets, "reference/extensions/domain-storytelling/domain-story.yaml")
+		assert.Contains(t, snippets, "reference/extensions/gdpr/gdpr-relevant-data.yaml")
 	})
 
 	t.Run("contains the scenario variant snippets", func(t *testing.T) {
@@ -108,6 +109,7 @@ func TestRuleSnippets(t *testing.T) {
 		assert.Contains(t, snippets, "reference/linter-rules/core.md")
 		assert.Contains(t, snippets, "reference/linter-rules/given-when-then.md")
 		assert.Contains(t, snippets, "reference/linter-rules/domain-storytelling.md")
+		assert.Contains(t, snippets, "reference/linter-rules/gdpr.md")
 	})
 
 	t.Run("renders a rule as a heading with an explicit anchor, its severity, and its description", func(t *testing.T) {
@@ -150,6 +152,7 @@ func TestRuleSnippets(t *testing.T) {
 		core := string(snippets["reference/linter-rules/core.md"])
 
 		assert.NotContains(t, core, "esdm/gwt/")
+		assert.NotContains(t, core, "esdm/gdpr/")
 		assert.NotContains(t, core, "/story-")
 	})
 
@@ -157,10 +160,12 @@ func TestRuleSnippets(t *testing.T) {
 		snippets := requireSnippets(t)
 		gwt := string(snippets["reference/linter-rules/given-when-then.md"])
 		story := string(snippets["reference/linter-rules/domain-storytelling.md"])
+		gdpr := string(snippets["reference/linter-rules/gdpr.md"])
 
 		assert.Contains(t, gwt, "### `esdm/gwt/scenario-without-then` { #gwt-scenario-without-then }")
 		assert.Contains(t, story, "### `esdm/structure/story-without-sentences` { #structure-story-without-sentences }")
 		assert.Contains(t, story, "### `esdm/modeling/story-orphan-actor` { #modeling-story-orphan-actor }")
+		assert.Contains(t, gdpr, "### `esdm/gdpr/relevant-data-references-unknown-event` { #gdpr-relevant-data-references-unknown-event }")
 	})
 
 	t.Run("omits the category heading when a snippet has a single category", func(t *testing.T) {

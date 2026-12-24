@@ -12,8 +12,8 @@ import (
 const (
 	coreAPIVersion               = "schema.esdm.io/core/v1"
 	domainStorytellingAPIVersion = "schema.esdm.io/domain-storytelling/v1"
-	givenWhenThenAPIVersion      = "schema.esdm.io/given-when-then/v1"
 	gdprAPIVersion               = "schema.esdm.io/gdpr/v1"
+	givenWhenThenAPIVersion      = "schema.esdm.io/given-when-then/v1"
 )
 
 // Resolve collects all documents from the parsed files,
@@ -98,10 +98,10 @@ func Resolve(files []*parser.ParsedFile) (*model.Model, []diag.Diagnostic) {
 				dispatchCore(m, document, kind, key)
 			case domainStorytellingAPIVersion:
 				dispatchDomainStorytelling(m, document, kind, key)
-			case givenWhenThenAPIVersion:
-				dispatchGivenWhenThen(m, document, kind, key)
 			case gdprAPIVersion:
 				dispatchGdpr(m, document, kind, key)
+			case givenWhenThenAPIVersion:
+				dispatchGivenWhenThen(m, document, kind, key)
 			default:
 				// Unknown apiVersion - already flagged by
 				// the parser; skip indexing.
@@ -132,10 +132,10 @@ func compositeKey(apiVersion string, document model.DocumentViewBase, kind strin
 		}
 		domain := model.ScopeText(document.Field("scope"), "domain")
 		return domain + "/" + name, true
-	case givenWhenThenAPIVersion:
-		return model.KeyForGivenWhenThenDocument(document, kind)
 	case gdprAPIVersion:
 		return model.KeyForGdprDocument(document, kind)
+	case givenWhenThenAPIVersion:
+		return model.KeyForGivenWhenThenDocument(document, kind)
 	}
 	return "", false
 }

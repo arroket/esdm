@@ -28,43 +28,44 @@ func (*gdprDuplicateRelevantDataForEventRule) Meta() Meta {
 
 func (*gdprDuplicateRelevantDataForEventRule) Check(ctx context.Context, m *model.Model, report diag.Reporter) {
 	byEvent := make(map[string][]model.GdprRelevantDataView)
-	for _, doc := range m.Extensions.Gdpr.RelevantData {
-		eventName, ok := doc.Event().Text()
+	for _, relevantData := range m.Extensions.Gdpr.RelevantData {
+		eventName, ok := relevantData.Event().Text()
 		if !ok {
 			continue
 		}
-		scope := doc.Scope()
+		scope := relevantData.Scope()
 		key := model.EventKey(
 			scopeField(scope, "domain"),
 			scopeField(scope, "boundedContext"),
 			scopeField(scope, "aggregate"),
 			eventName,
 		)
-		byEvent[key] = append(byEvent[key], doc)
+		byEvent[key] = append(byEvent[key], relevantData)
 	}
 
 	keys := make([]string, 0, len(byEvent))
-	for k := range byEvent {
-		keys = append(keys, k)
+	for key := range byEvent {
+		keys = append(keys, key)
 	}
 	sort.Strings(keys)
 
 	for _, key := range keys {
-		docs := byEvent[key]
-		if len(docs) < 2 {
+		markings := byEvent[key]
+		if len(markings) < 2 {
 			continue
 		}
-		sort.Slice(docs, func(i, j int) bool {
-			return isBefore(docs[i].Name().Location(), docs[j].Name().Location())
+		sort.Slice(markings, func(i, j int) bool {
+			return isBefore(markings[i].Name().Location(), markings[j].Name().Location())
 		})
-		first := docs[0]
+		first := markings[0]
 		firstName, _ := first.Name().Text()
-		for _, dup := range docs[1:] {
-			dupName, _ := dup.Name().Text()
-			eventName, _ := dup.Event().Text()
+		eventName, _ := first.Event().Text()
+
+		for _, duplicate := range markings[1:] {
+			duplicateName, _ := duplicate.Name().Text()
 			report.Report(diag.Diagnostic{
-				Message:  fmt.Sprintf("gdpr-relevant-data %q marks event %q which is already marked by %q", dupName, eventName, firstName),
-				Location: dup.Event().Location(),
+				Message:  fmt.Sprintf("gdpr-relevant-data %q marks event %q which is already marked by %q", duplicateName, eventName, firstName),
+				Location: duplicate.Event().Location(),
 				Related: []diag.Related{
 					{
 						Message:  fmt.Sprintf("gdpr-relevant-data %q marks event %q here", firstName, eventName),

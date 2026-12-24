@@ -26,18 +26,18 @@ func (*gdprRelevantDataReferencesUnknownFieldRule) Meta() Meta {
 }
 
 func (*gdprRelevantDataReferencesUnknownFieldRule) Check(ctx context.Context, m *model.Model, report diag.Reporter) {
-	for _, doc := range sortedByName(m.Extensions.Gdpr.RelevantData) {
-		eventName, ok := doc.Event().Text()
+	for _, relevantData := range sortedByName(m.Extensions.Gdpr.RelevantData) {
+		eventName, ok := relevantData.Event().Text()
 		if !ok {
 			continue
 		}
-		scope := doc.Scope()
-		event, found := m.LookupEvent(scopeField(scope, "domain"), scopeField(scope, "boundedContext"), scopeField(scope, "aggregate"), eventName)
-		if !found {
+		scope := relevantData.Scope()
+		event, ok := m.LookupEvent(scopeField(scope, "domain"), scopeField(scope, "boundedContext"), scopeField(scope, "aggregate"), eventName)
+		if !ok {
 			continue
 		}
-		name, _ := doc.Name().Text()
-		for _, fieldNode := range doc.Fields().Seq() {
+		name, _ := relevantData.Name().Text()
+		for _, fieldNode := range relevantData.Fields().Seq() {
 			field, ok := fieldNode.Text()
 			if !ok {
 				continue

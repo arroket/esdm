@@ -26,15 +26,15 @@ func (*gdprRelevantDataReferencesUnknownErasureEventRule) Meta() Meta {
 }
 
 func (*gdprRelevantDataReferencesUnknownErasureEventRule) Check(ctx context.Context, m *model.Model, report diag.Reporter) {
-	for _, doc := range sortedByName(m.Extensions.Gdpr.RelevantData) {
-		eventName, _ := doc.Event().Text()
-		scope := doc.Scope()
+	for _, relevantData := range sortedByName(m.Extensions.Gdpr.RelevantData) {
+		eventName, _ := relevantData.Event().Text()
+		scope := relevantData.Scope()
 		domain := scopeField(scope, "domain")
 		boundedContext := scopeField(scope, "boundedContext")
 		aggregate := scopeField(scope, "aggregate")
-		name, _ := doc.Name().Text()
+		name, _ := relevantData.Name().Text()
 
-		for _, erasureNode := range doc.ErasedBy().Seq() {
+		for _, erasureNode := range relevantData.ErasedBy().Seq() {
 			erasureEvent, ok := erasureNode.Text()
 			if !ok {
 				continue
@@ -46,7 +46,7 @@ func (*gdprRelevantDataReferencesUnknownErasureEventRule) Check(ctx context.Cont
 				})
 				continue
 			}
-			if _, found := m.LookupEvent(domain, boundedContext, aggregate, erasureEvent); found {
+			if _, ok := m.LookupEvent(domain, boundedContext, aggregate, erasureEvent); ok {
 				continue
 			}
 			report.Report(diag.Diagnostic{
