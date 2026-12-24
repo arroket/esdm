@@ -16,6 +16,8 @@ The command writes the embedded schemas into a `schemas/` directory under the wo
 schemas/
 ├── core/
 │   └── v1.yaml
+├── gdpr/
+│   └── v1.yaml
 ├── given-when-then/
 │   └── v1.yaml
 └── domain-storytelling/
